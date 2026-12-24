@@ -1,6 +1,19 @@
-# PS5 PKG Reader
+<p align="center">
+  <img src="PS5PKGReader/Assets/app.ico" width="96"/>
+</p>
 
-View and extract PS5 PKG files.
+<h1 align="center">PS5 PKG Viewer</h1>
+
+<h3 align="center">View and extract PS5 PKG files.</h3>
+
+---
+
+## Preview
+<p align="center">
+  <img src="assets/preview.png" width="800"/>
+</p>
+
+---
 
 Improved by TMGHD272. Based on [PS5PKGReader](https://github.com/SvenGDK/PS5PKGReader) by SvenGDK.
 
