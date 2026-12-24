@@ -1,0 +1,487 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+		xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+		x:Class="PS5PKGReader.PkgView">
+	<DockPanel LastChildFill="True">
+
+		<Menu Name="MainMenu" DockPanel.Dock="Top">
+			<MenuItem Header="_File">
+				<MenuItem Header="New _Tab" InputGesture="Ctrl+T" Click="NewTabMenuItem_Click"/>
+				<MenuItem Header="_Close Tab" InputGesture="Ctrl+W" Click="CloseTabMenuItem_Click"/>
+				<Separator/>
+				<MenuItem Header="_Open PKG..." InputGesture="Ctrl+O" Click="BrowsePKGFileButton_Click"/>
+				<MenuItem Name="RecentFilesMenuItem" Header="Open _Recent" IsEnabled="False"/>
+				<MenuItem Name="PropertiesMenuItem" Header="_Properties..." IsEnabled="False" Click="PropertiesMenuItem_Click"/>
+				<Separator/>
+				<MenuItem Header="Remove All App _Data..." Click="RemoveAppDataMenuItem_Click"/>
+				<Separator/>
+				<MenuItem Header="E_xit" Click="ExitMenuItem_Click"/>
+			</MenuItem>
+			<MenuItem Header="_Tools" SubmenuOpened="ToolsMenu_SubmenuOpened">
+				<MenuItem Name="ExtractContentsMenuItem" Header="E_xtract PKG contents..." IsEnabled="False" Click="ExtractContentsMenuItem_Click"/>
+				<MenuItem Name="ExportFilesMenuItem" Header="Export Files" IsEnabled="False"/>
+				<MenuItem Name="TrophiesMenuItem" Header="Tro_phies..." IsEnabled="False" Click="TrophiesMenuItem_Click"/>
+				<Separator/>
+				<MenuItem Name="ReadEncryptedMenuItem" Header="_Read encrypted contents" ToggleType="CheckBox" Click="ReadEncryptedMenuItem_Click"/>
+				<MenuItem Header="Pass_codes..." Click="PasscodesMenuItem_Click"/>
+				<Separator/>
+				<MenuItem Header="Export _icon PNG..." Click="ExportIcon0PNGButton_Click" IsEnabled="{Binding #ExportIcon0PNGButton.IsEnabled}"/>
+				<MenuItem Header="Export _background PNG..." Click="ExportPic0Button_Click" IsEnabled="{Binding #ExportPic0Button.IsEnabled}"/>
+				<MenuItem Header="Export _soundtrack AT9..." Click="ExportSnd0Button_Click" IsEnabled="{Binding #ExportSnd0Button.IsEnabled}"/>
+				<MenuItem Header="Export _param JSON..." Click="ExportParamJSONButton_Click" IsEnabled="{Binding #ExportParamJSONButton.IsEnabled}"/>
+				<MenuItem Header="Export _configuration XML..." Click="ExportConfigurationXMLButton_Click" IsEnabled="{Binding #ExportConfigurationXMLButton.IsEnabled}"/>
+				<Separator/>
+				<MenuItem Name="ShowInternalMenuItem" Header="Show PKG _internal entries and raw regions" ToggleType="CheckBox" Click="ShowInternalMenuItem_Click"/>
+			</MenuItem>
+			<MenuItem Header="_View">
+				<MenuItem Name="ViewContentsMenuItem" Header="_Contents" ToggleType="Radio" GroupName="ViewMode" IsEnabled="False" Click="ShowContentsMenuItem_Click"/>
+				<Separator/>
+				<MenuItem Name="ViewEntriesMenuItem" Header="Entries" ToggleType="Radio" GroupName="ViewMode" Click="ShowPKGEntriesButton_Click" IsEnabled="{Binding #ShowPKGEntriesButton.IsEnabled}"/>
+				<MenuItem Header="Scenarios" ToggleType="Radio" GroupName="ViewMode" Click="ShowPKGScenariosButton_Click" IsEnabled="{Binding #ShowPKGScenariosButton.IsEnabled}"/>
+				<MenuItem Header="Chunks" ToggleType="Radio" GroupName="ViewMode" Click="ShowPKGChunksButton_Click" IsEnabled="{Binding #ShowPKGChunksButton.IsEnabled}"/>
+				<MenuItem Header="Outers" ToggleType="Radio" GroupName="ViewMode" Click="ShowPKGOutersButton_Click" IsEnabled="{Binding #ShowPKGOutersButton.IsEnabled}"/>
+				<MenuItem Header="PFS Image Files" ToggleType="Radio" GroupName="ViewMode" Click="ShowPKGPFSImageFilesButton_Click" IsEnabled="{Binding #ShowPKGPFSImageFilesButton.IsEnabled}"/>
+				<MenuItem Header="PFS Image Directories" ToggleType="Radio" GroupName="ViewMode" Click="ShowPKGPFSImageDirectoriesButton_Click" IsEnabled="{Binding #ShowPKGPFSImageDirectoriesButton.IsEnabled}"/>
+				<MenuItem Header="Nested Image Files" ToggleType="Radio" GroupName="ViewMode" Click="ShowPKGNestedImageFilesButton_Click" IsEnabled="{Binding #ShowPKGNestedImageFilesButton.IsEnabled}"/>
+				<MenuItem Header="Nested Image Directories" ToggleType="Radio" GroupName="ViewMode" Click="ShowPKGNestedImageDirectoriesButton_Click" IsEnabled="{Binding #ShowPKGNestedImageDirectoriesButton.IsEnabled}"/>
+			</MenuItem>
+			<MenuItem Header="_Help">
+				<MenuItem Header="_About" Click="AboutMenuItem_Click"/>
+			</MenuItem>
+		</Menu>
+
+		<Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="10,8,10,0">
+			<TextBox Name="SelectedPKGFileTextBox" Grid.Column="0" Watermark="Select or drop a PS5 .pkg file" VerticalContentAlignment="Center"/>
+			<Button Name="BrowsePKGFileButton" Grid.Column="1" Content="Browse" Margin="8,0,0,0" Padding="18,6" HorizontalContentAlignment="Center" Click="BrowsePKGFileButton_Click"/>
+		</Grid>
+
+		<Grid Name="InfoPanel" DockPanel.Dock="Top" ColumnDefinitions="Auto,*" Margin="10,12,10,0" IsVisible="False">
+			<Image x:Name="PKGIconImage" Grid.Column="0" Width="128" Height="128" Margin="0,0,16,0" VerticalAlignment="Top"/>
+			<StackPanel Grid.Column="1" Spacing="6" VerticalAlignment="Center">
+				<TextBlock Name="GameTitleTextBlock" FontSize="24" TextWrapping="Wrap"/>
+				<Grid ColumnDefinitions="*,*">
+					<StackPanel Grid.Column="0" Spacing="3" Margin="0,0,12,0">
+						<TextBlock Name="GameIDTextBlock" FontSize="14" TextWrapping="Wrap"/>
+						<TextBlock Name="GameRegionTextBlock" FontSize="14" TextWrapping="Wrap"/>
+						<TextBlock Name="GameVersionTextBlock" FontSize="14" TextWrapping="Wrap"/>
+						<TextBlock Name="GameContentIDTextBlock" FontSize="14" TextWrapping="Wrap"/>
+					</StackPanel>
+					<StackPanel Grid.Column="1" Spacing="3">
+						<TextBlock Name="GameCategoryTextBlock" FontSize="14" TextWrapping="Wrap"/>
+						<TextBlock Name="GameSizeTextBlock" FontSize="14" TextWrapping="Wrap"/>
+						<TextBlock Name="GameRequiredFirmwareTextBlock" FontSize="14" TextWrapping="Wrap"/>
+					</StackPanel>
+				</Grid>
+			</StackPanel>
+		</Grid>
+
+		<Border DockPanel.Dock="Bottom" Background="#202020" Padding="10,6" MinHeight="28">
+			<Grid ColumnDefinitions="*,Auto">
+				<TextBlock Name="StatusTextBlock" Text="Ready" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
+				<Button Name="CancelExtractButton" Grid.Column="1" Content="Cancel" FontSize="12" Padding="12,2" Margin="10,-3" IsVisible="False" Click="CancelExtractButton_Click"/>
+			</Grid>
+		</Border>
+
+		<WrapPanel DockPanel.Dock="Bottom" Margin="10,8,10,0" IsVisible="False">
+			<Button Name="ExportEntryButton" Content="Export selected entry" Click="ExportEntryButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ExportAllEntriesButton" Content="Export all entries" Click="ExportAllEntriesButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ExportIcon0PNGButton" Content="Export icon PNG" Click="ExportIcon0PNGButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ExportPic0Button" Content="Export background PNG" Click="ExportPic0Button_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ExportSnd0Button" Content="Export soundtrack AT9" Click="ExportSnd0Button_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ExportParamJSONButton" Content="Export param JSON" Click="ExportParamJSONButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ExportConfigurationXMLButton" Content="Export configuration XML" Click="ExportConfigurationXMLButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ShowPKGEntriesButton" Content="Show Entries" Click="ShowPKGEntriesButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ShowPKGScenariosButton" Content="Show Scenarios" Click="ShowPKGScenariosButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ShowPKGChunksButton" Content="Show Chunks" Click="ShowPKGChunksButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ShowPKGOutersButton" Content="Show Outers" Click="ShowPKGOutersButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ShowPKGPFSImageFilesButton" Content="Show PFS Image Files" Click="ShowPKGPFSImageFilesButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ShowPKGPFSImageDirectoriesButton" Content="Show PFS Image Directories" Click="ShowPKGPFSImageDirectoriesButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ShowPKGNestedImageFilesButton" Content="Show Nested Image Files" Click="ShowPKGNestedImageFilesButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+			<Button Name="ShowPKGNestedImageDirectoriesButton" Content="Show Nested Image Directories" Click="ShowPKGNestedImageDirectoriesButton_Click" Margin="0,0,8,8" Padding="14,6" MinWidth="120" HorizontalContentAlignment="Center" FontWeight="Bold" IsEnabled="False" IsVisible="{Binding $self.IsEnabled}"/>
+		</WrapPanel>
+
+		<Grid RowDefinitions="Auto,*" Margin="0,10,0,0" ClipToBounds="True">
+			<TextBlock Name="CurrentListViewTitleTextBlock" Grid.Row="0" Text="PKG Entries :" FontSize="16" Margin="10,0,10,4" IsVisible="False"/>
+
+			<Grid Name="EmptyStatePanel" Grid.Row="1" Margin="10,6,10,10">
+				<Rectangle Stroke="#555555" StrokeThickness="2" StrokeDashArray="6,5" RadiusX="14" RadiusY="14"/>
+				<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="520" Margin="20">
+					<Path Data="M12,3 L12,15 M7,10 L12,15 L17,10 M4,20 L20,20" Stroke="#7AA7E0" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" Stretch="Uniform" Width="72" Height="72" HorizontalAlignment="Center"/>
+					<TextBlock Text="Open a PS5 package" FontSize="24" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+					<TextBlock Text="Drag a .pkg file here or browse. Retail, fPKG and SC packages are supported." Opacity="0.6" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
+					<Button Content="Browse files..." HorizontalAlignment="Center" HorizontalContentAlignment="Center" Padding="22,9" Margin="0,6,0,0" Click="BrowsePKGFileButton_Click"/>
+				</StackPanel>
+			</Grid>
+
+			<ListBox Name="PKGContentListBox" Grid.Row="1" Margin="10,0,10,0" IsVisible="False">
+				<ListBox.ItemsPanel>
+					<ItemsPanelTemplate>
+						<VirtualizingStackPanel />
+					</ItemsPanelTemplate>
+				</ListBox.ItemsPanel>
+				<ListBox.Template>
+					<ControlTemplate>
+						<DockPanel LastChildFill="True">
+							<Grid DockPanel.Dock="Top" Height="30" Background="Gray">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="200"></ColumnDefinition>
+									<ColumnDefinition Width="200"></ColumnDefinition>
+									<ColumnDefinition Width="200"></ColumnDefinition>
+								</Grid.ColumnDefinitions>
+								<Label Grid.Column="0" FontSize="14" HorizontalContentAlignment="Center" VerticalAlignment="Center">Offset</Label>
+								<Label Grid.Column="1" FontSize="14" HorizontalContentAlignment="Center" VerticalAlignment="Center">Size</Label>
+								<Label Grid.Column="2" FontSize="14" HorizontalContentAlignment="Center" VerticalAlignment="Center">Name</Label>
+							</Grid>
+							<ScrollViewer DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+								<ItemsPresenter />
+							</ScrollViewer>
+						</DockPanel>
+					</ControlTemplate>
+				</ListBox.Template>
+				<ListBox.ItemTemplate>
+					<DataTemplate>
+						<Grid Margin="0,2">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="200"></ColumnDefinition>
+								<ColumnDefinition Width="200"></ColumnDefinition>
+								<ColumnDefinition Width="200"></ColumnDefinition>
+							</Grid.ColumnDefinitions>
+							<TextBlock Text="{Binding EntryOffset}" Grid.Column="0"></TextBlock>
+							<TextBlock Text="{Binding EntrySize}" Grid.Column="1"></TextBlock>
+							<TextBlock Text="{Binding EntryName}" Grid.Column="2"></TextBlock>
+						</Grid>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+			<ListBox Name="PKGScenariosListBox" Grid.Row="1" Margin="10,0,10,0" IsVisible="False">
+				<ListBox.ItemsPanel>
+					<ItemsPanelTemplate>
+						<VirtualizingStackPanel />
+					</ItemsPanelTemplate>
+				</ListBox.ItemsPanel>
+				<ListBox.Template>
+					<ControlTemplate>
+						<DockPanel LastChildFill="True">
+							<Grid DockPanel.Dock="Top" Height="30">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="200"></ColumnDefinition>
+									<ColumnDefinition Width="200"></ColumnDefinition>
+									<ColumnDefinition Width="200"></ColumnDefinition>
+								</Grid.ColumnDefinitions>
+								<Label Grid.Column="0" FontSize="14">ID</Label>
+								<Label Grid.Column="1" FontSize="14">Type</Label>
+								<Label Grid.Column="2" FontSize="14">Name</Label>
+							</Grid>
+							<ScrollViewer DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+								<ItemsPresenter />
+							</ScrollViewer>
+						</DockPanel>
+					</ControlTemplate>
+				</ListBox.Template>
+				<ListBox.ItemTemplate>
+					<DataTemplate>
+						<Grid Margin="0,2">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="200"></ColumnDefinition>
+								<ColumnDefinition Width="200"></ColumnDefinition>
+								<ColumnDefinition Width="200"></ColumnDefinition>
+							</Grid.ColumnDefinitions>
+							<TextBlock Text="{Binding ScenarioID}" Grid.Column="0"></TextBlock>
+							<TextBlock Text="{Binding ScenarioType}" Grid.Column="1"></TextBlock>
+							<TextBlock Text="{Binding ScenarioName}" Grid.Column="2"></TextBlock>
+						</Grid>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+			<ListBox Name="PKGChunksListBox" Grid.Row="1" Margin="10,0,10,0" IsVisible="False">
+				<ListBox.ItemsPanel>
+					<ItemsPanelTemplate>
+						<VirtualizingStackPanel />
+					</ItemsPanelTemplate>
+				</ListBox.ItemsPanel>
+				<ListBox.Template>
+					<ControlTemplate>
+						<DockPanel LastChildFill="True">
+							<Grid DockPanel.Dock="Top" Height="30">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+								</Grid.ColumnDefinitions>
+								<Label Grid.Column="0" FontSize="14">ID</Label>
+								<Label Grid.Column="1" FontSize="14">Flag</Label>
+								<Label Grid.Column="2" FontSize="14">Locus</Label>
+								<Label Grid.Column="3" FontSize="14">Language</Label>
+								<Label Grid.Column="4" FontSize="14">Disps</Label>
+								<Label Grid.Column="5" FontSize="14">Num</Label>
+								<Label Grid.Column="6" FontSize="14">Size</Label>
+								<Label Grid.Column="7" FontSize="14">Name</Label>
+								<Label Grid.Column="8" FontSize="14">Value</Label>
+							</Grid>
+							<ScrollViewer DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+								<ItemsPresenter />
+							</ScrollViewer>
+						</DockPanel>
+					</ControlTemplate>
+				</ListBox.Template>
+				<ListBox.ItemTemplate>
+					<DataTemplate>
+						<Grid Margin="0,2">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+							</Grid.ColumnDefinitions>
+							<TextBlock Text="{Binding ChunkID}" Grid.Column="0"></TextBlock>
+							<TextBlock Text="{Binding ChunkFlag}" Grid.Column="1"></TextBlock>
+							<TextBlock Text="{Binding ChunkLocus}" Grid.Column="2"></TextBlock>
+							<TextBlock Text="{Binding ChunkLanguage}" Grid.Column="3"></TextBlock>
+							<TextBlock Text="{Binding ChunkDisps}" Grid.Column="4"></TextBlock>
+							<TextBlock Text="{Binding ChunkNum}" Grid.Column="5"></TextBlock>
+							<TextBlock Text="{Binding ChunkSize}" Grid.Column="6"></TextBlock>
+							<TextBlock Text="{Binding ChunkName}" Grid.Column="7"></TextBlock>
+							<TextBlock Text="{Binding ChunkValue}" Grid.Column="8"></TextBlock>
+						</Grid>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+			<ListBox Name="PKGOutersListBox" Grid.Row="1" Margin="10,0,10,0" IsVisible="False">
+				<ListBox.ItemsPanel>
+					<ItemsPanelTemplate>
+						<VirtualizingStackPanel />
+					</ItemsPanelTemplate>
+				</ListBox.ItemsPanel>
+				<ListBox.Template>
+					<ControlTemplate>
+						<DockPanel LastChildFill="True">
+							<Grid DockPanel.Dock="Top" Height="30">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+								</Grid.ColumnDefinitions>
+								<Label Grid.Column="0" FontSize="14">ID</Label>
+								<Label Grid.Column="1" FontSize="14">Image</Label>
+								<Label Grid.Column="2" FontSize="14">Offset</Label>
+								<Label Grid.Column="3" FontSize="14">Size</Label>
+								<Label Grid.Column="4" FontSize="14">Chunks</Label>
+							</Grid>
+							<ScrollViewer DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+								<ItemsPresenter />
+							</ScrollViewer>
+						</DockPanel>
+					</ControlTemplate>
+				</ListBox.Template>
+				<ListBox.ItemTemplate>
+					<DataTemplate>
+						<Grid Margin="0,2">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+							</Grid.ColumnDefinitions>
+							<TextBlock Text="{Binding OuterID}" Grid.Column="0"></TextBlock>
+							<TextBlock Text="{Binding OuterImage}" Grid.Column="1"></TextBlock>
+							<TextBlock Text="{Binding OuterOffset}" Grid.Column="2"></TextBlock>
+							<TextBlock Text="{Binding OuterSize}" Grid.Column="3"></TextBlock>
+							<TextBlock Text="{Binding OuterChunks}" Grid.Column="4"></TextBlock>
+						</Grid>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+			<ListBox Name="PKGImageFilesListBox" Grid.Row="1" Margin="10,0,10,0" IsVisible="False">
+				<ListBox.ItemsPanel>
+					<ItemsPanelTemplate>
+						<VirtualizingStackPanel />
+					</ItemsPanelTemplate>
+				</ListBox.ItemsPanel>
+				<ListBox.Template>
+					<ControlTemplate>
+						<DockPanel LastChildFill="True">
+							<Grid DockPanel.Dock="Top" Height="30">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+								</Grid.ColumnDefinitions>
+								<Label Grid.Column="0" FontSize="14">File Size</Label>
+								<Label Grid.Column="1" FontSize="14">Plain</Label>
+								<Label Grid.Column="2" FontSize="14">File Compression</Label>
+								<Label Grid.Column="3" FontSize="14">File iMode</Label>
+								<Label Grid.Column="4" FontSize="14">File Index</Label>
+								<Label Grid.Column="5" FontSize="14">File iNode</Label>
+								<Label Grid.Column="6" FontSize="14">File Name</Label>
+							</Grid>
+							<ScrollViewer DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+								<ItemsPresenter />
+							</ScrollViewer>
+						</DockPanel>
+					</ControlTemplate>
+				</ListBox.Template>
+				<ListBox.ItemTemplate>
+					<DataTemplate>
+						<Grid Margin="0,2">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+							</Grid.ColumnDefinitions>
+							<TextBlock Text="{Binding FileSize}" Grid.Column="0"></TextBlock>
+							<TextBlock Text="{Binding FilePlain}" Grid.Column="1"></TextBlock>
+							<TextBlock Text="{Binding FileCompression}" Grid.Column="2"></TextBlock>
+							<TextBlock Text="{Binding FileIMode}" Grid.Column="3"></TextBlock>
+							<TextBlock Text="{Binding FileIndex}" Grid.Column="4"></TextBlock>
+							<TextBlock Text="{Binding FileINode}" Grid.Column="5"></TextBlock>
+							<TextBlock Text="{Binding FileName}" Grid.Column="6"></TextBlock>
+						</Grid>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+			<ListBox Name="PKGImageDirectoriesListBox" Grid.Row="1" Margin="10,0,10,0" IsVisible="False">
+				<ListBox.ItemsPanel>
+					<ItemsPanelTemplate>
+						<VirtualizingStackPanel />
+					</ItemsPanelTemplate>
+				</ListBox.ItemsPanel>
+				<ListBox.Template>
+					<ControlTemplate>
+						<DockPanel LastChildFill="True">
+							<Grid DockPanel.Dock="Top" Height="30">
+								<Grid.ColumnDefinitions>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+									<ColumnDefinition Width="100"></ColumnDefinition>
+								</Grid.ColumnDefinitions>
+								<Label Grid.Column="0" FontSize="14">Directory Size</Label>
+								<Label Grid.Column="1" FontSize="14">Links</Label>
+								<Label Grid.Column="2" FontSize="14">Directory iMode</Label>
+								<Label Grid.Column="3" FontSize="14">Directory Index</Label>
+								<Label Grid.Column="4" FontSize="14">Directory iNode</Label>
+								<Label Grid.Column="5" FontSize="14">Directory Name</Label>
+							</Grid>
+							<ScrollViewer DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
+								<ItemsPresenter />
+							</ScrollViewer>
+						</DockPanel>
+					</ControlTemplate>
+				</ListBox.Template>
+				<ListBox.ItemTemplate>
+					<DataTemplate>
+						<Grid Margin="0,2">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+								<ColumnDefinition Width="100"></ColumnDefinition>
+							</Grid.ColumnDefinitions>
+							<TextBlock Text="{Binding DirectorySize}" Grid.Column="0"></TextBlock>
+							<TextBlock Text="{Binding DirectoryLinks}" Grid.Column="1"></TextBlock>
+							<TextBlock Text="{Binding DirectoryIMode}" Grid.Column="2"></TextBlock>
+							<TextBlock Text="{Binding DirectoryIndex}" Grid.Column="3"></TextBlock>
+							<TextBlock Text="{Binding DirectoryINode}" Grid.Column="4"></TextBlock>
+							<TextBlock Text="{Binding DirectoryName}" Grid.Column="5"></TextBlock>
+						</Grid>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+			<Grid Name="MetaViewGrid" Grid.Row="1" ColumnDefinitions="200,*,300" Margin="10,0,10,0" IsVisible="False">
+
+				<Border Grid.Column="0" Margin="0,0,10,0" BorderBrush="#444444" BorderThickness="1">
+					<TreeView Name="MetaTreeView" SelectionChanged="MetaTreeView_SelectionChanged"/>
+				</Border>
+
+				<Grid Grid.Column="1" RowDefinitions="Auto,*">
+					<TextBox Name="MetaSearchTextBox" Grid.Row="0" Watermark="Search entries (name, type, size)..." Margin="0,0,0,6" TextChanged="MetaSearchTextBox_TextChanged"/>
+					<ListBox Name="MetaFilesListBox" Grid.Row="1" SelectionChanged="MetaFilesListBox_SelectionChanged" DoubleTapped="MetaFilesListBox_DoubleTapped">
+						<ListBox.Styles>
+							<Style Selector="ListBoxItem">
+								<Setter Property="Padding" Value="8,3"/>
+							</Style>
+						</ListBox.Styles>
+						<ListBox.ContextMenu>
+							<ContextMenu>
+								<MenuItem Header="Extract..." Click="ExportEntryButton_Click"/>
+								<MenuItem Header="Extract all..." Click="ExportAllEntriesButton_Click"/>
+							</ContextMenu>
+						</ListBox.ContextMenu>
+						<ListBox.ItemsPanel>
+							<ItemsPanelTemplate>
+								<VirtualizingStackPanel />
+							</ItemsPanelTemplate>
+						</ListBox.ItemsPanel>
+						<ListBox.Template>
+							<ControlTemplate>
+								<DockPanel LastChildFill="True">
+									<Grid DockPanel.Dock="Top" Height="28" Background="#3A3A3A" ColumnDefinitions="*,90,130,115" Margin="0,0,0,2">
+										<TextBlock Grid.Column="0" Text="Name" FontSize="14" VerticalAlignment="Center" Margin="8,0"/>
+										<TextBlock Grid.Column="1" Text="Size" FontSize="14" VerticalAlignment="Center" Margin="8,0"/>
+										<TextBlock Grid.Column="2" Text="Type" FontSize="14" VerticalAlignment="Center" Margin="8,0"/>
+										<TextBlock Grid.Column="3" Text="Source" FontSize="14" VerticalAlignment="Center" Margin="8,0"/>
+									</Grid>
+									<ScrollViewer DockPanel.Dock="Bottom" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+										<ItemsPresenter />
+									</ScrollViewer>
+								</DockPanel>
+							</ControlTemplate>
+						</ListBox.Template>
+						<ListBox.ItemTemplate>
+							<DataTemplate>
+								<Grid ColumnDefinitions="*,90,130,115">
+									<TextBlock Grid.Column="0" Text="{Binding Name}" TextWrapping="Wrap" Margin="0,0,8,0"/>
+									<TextBlock Grid.Column="1" Text="{Binding SizeText}" TextWrapping="Wrap"/>
+									<TextBlock Grid.Column="2" Text="{Binding TypeText}" TextWrapping="Wrap"/>
+									<TextBlock Grid.Column="3" Text="{Binding SourceText}" TextWrapping="Wrap"/>
+								</Grid>
+							</DataTemplate>
+						</ListBox.ItemTemplate>
+					</ListBox>
+				</Grid>
+
+				<Border Grid.Column="2" Margin="10,0,0,0" BorderBrush="Gray" BorderThickness="1" Padding="6">
+					<Grid RowDefinitions="*,Auto,Auto">
+						<Image Name="MetaPreviewImage" Grid.Row="0" Stretch="Uniform" DoubleTapped="MetaPreviewImage_DoubleTapped"/>
+						<TextBox Name="MetaPreviewTextBox" Grid.Row="0" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap" FontFamily="Cascadia Mono, Consolas, Menlo, monospace" FontSize="12" IsVisible="False"/>
+						<StackPanel Name="AudioPanel" Grid.Row="1" Spacing="6" Margin="0,8,0,0" IsVisible="False">
+							<TextBlock Name="AudioTimeTextBlock" FontSize="12" TextWrapping="Wrap"/>
+							<Slider Name="AudioSeekSlider" Minimum="0" Maximum="1" Value="0" IsEnabled="False"/>
+							<Grid ColumnDefinitions="Auto,Auto,*">
+								<Button Name="AudioPlayPauseButton" Grid.Column="0" Content="Play" MinWidth="72" HorizontalContentAlignment="Center" IsEnabled="False" Click="AudioPlayPauseButton_Click"/>
+								<Button Name="AudioStopButton" Grid.Column="1" Content="Stop" MinWidth="72" Margin="6,0,12,0" HorizontalContentAlignment="Center" IsEnabled="False" Click="AudioStopButton_Click"/>
+								<Slider Name="AudioVolumeSlider" Grid.Column="2" Minimum="0" Maximum="1" Value="0.8" VerticalAlignment="Center" ToolTip.Tip="Volume"/>
+							</Grid>
+						</StackPanel>
+						<TextBlock Name="MetaPreviewInfoTextBlock" Grid.Row="2" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"/>
+					</Grid>
+				</Border>
+			</Grid>
+		</Grid>
+	</DockPanel>
+</UserControl>

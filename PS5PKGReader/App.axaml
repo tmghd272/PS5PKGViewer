@@ -1,0 +1,14 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PS5PKGReader.App"
+             RequestedThemeVariant="Default">
+             <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
+
+    <Application.Styles>
+        <FluentTheme />
+        <!-- the app icon on every window, popups included -->
+        <Style Selector=":is(Window)">
+            <Setter Property="Icon" Value="/Assets/app.ico"/>
+        </Style>
+    </Application.Styles>
+</Application>
